@@ -6,7 +6,6 @@ use Greenter\Model\Sale\Document;
 use Greenter\Model\Sale\Note;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Sale\Legend;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -70,18 +69,15 @@ $note->setItems([$detail1, $detail2])
     ->setLeyendas([$legend]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($note);
-$util->writeXml($note, $see->getLastXml());
+$result = $sunat->send($note);
+$util->writeXml($note, $result->xml);
+$util->writeCdr($note, $result->cdrZip);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
     exit();
 }
 
-/** @var \Greenter\Model\Response\BillResult $res */
-$cdr = $res->getCdrResponse();
-$util->writeCdr($note, $res->getCdrZip());
-
-$util->showResponse($note, $cdr);
+$util->showResponse($note, $result);

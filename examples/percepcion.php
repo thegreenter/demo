@@ -6,7 +6,6 @@ use Greenter\Model\Perception\Perception;
 use Greenter\Model\Perception\PerceptionDetail;
 use Greenter\Model\Retention\ExchangeRate;
 use Greenter\Model\Retention\Payment;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -51,18 +50,15 @@ $detail->setTipoDoc('01')
 $perception->setItems([$detail]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::RETENCION_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($perception);
-$util->writeXml($perception, $see->getLastXml());
+$result = $sunat->send($perception);
+$util->writeXml($perception, $result->xml);
+$util->writeCdr($perception, $result->cdrZip);
 
-if ($res->isSuccess()) {
-    /** @var \Greenter\Model\Response\BillResult $res */
-    $cdr = $res->getCdrResponse();
-    $util->writeCdr($perception, $res->getCdrZip());
-
-    $util->showResponse($perception, $cdr);
-} else {
-    echo $util->getErrorResponse($res->getError());
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
+$util->showResponse($perception, $result);

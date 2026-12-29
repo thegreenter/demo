@@ -7,7 +7,6 @@ use Greenter\Model\Despatch\Despatch;
 use Greenter\Model\Despatch\DespatchDetail;
 use Greenter\Model\Despatch\Location;
 use Greenter\Model\Despatch\Shipment;
-use Greenter\Model\Response\SummaryResult;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -45,26 +44,25 @@ $detail->setCantidad(0.5)
 $despatch->setItems([$detail]);
 
 // Envio a SUNAT.
-$api = $util->getSeeApi();
-$res = $api->send($despatch);
-$util->writeXml($despatch, $api->getLastXml());
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+$sunat = $util->getSunatGuia();
+
+$result = $sunat->send($despatch);
+$util->writeXml($despatch, $result->xml);
+
+// SUNAT lo procesa después: devuelve un ticket para consultar el resultado
+if (!$result->isPending()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-/** @var SummaryResult $res */
-$ticket = $res->getTicket();
-echo 'Ticket :<strong>' . $ticket .'</strong>';
+echo 'Ticket :<strong>' . $result->ticket .'</strong>';
 
-$res = $api->getStatus($ticket);
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+$result = $sunat->status($result->ticket);
+$util->writeCdr($despatch, $result->cdrZip);
+
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-$cdr = $res->getCdrResponse();
-$util->writeCdr($despatch, $res->getCdrZip());
-
-$util->showResponse($despatch, $cdr);
-
+$util->showResponse($despatch, $result);

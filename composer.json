@@ -22,7 +22,7 @@
         "ext-json": "*",
         "ext-soap": "*",
         "dompdf/dompdf": "^3.0",
-        "greenter/lite": "^6.0",
+        "greenter/cpe": "^6.0",
         "greenter/report": "^6.0"
     },
     "require-dev": {

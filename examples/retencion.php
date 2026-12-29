@@ -6,7 +6,6 @@ use Greenter\Model\Retention\ExchangeRate;
 use Greenter\Model\Retention\Payment;
 use Greenter\Model\Retention\Retention;
 use Greenter\Model\Retention\RetentionDetail;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -51,17 +50,15 @@ $detail->setTipoDoc('01')
 $retention->setItems([$detail]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::RETENCION_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($retention);
-$util->writeXml($retention, $see->getLastXml());
+$result = $sunat->send($retention);
+$util->writeXml($retention, $result->xml);
+$util->writeCdr($retention, $result->cdrZip);
 
-if ($res->isSuccess()) {
-    /** @var \Greenter\Model\Response\BillResult $res */
-    $cdr = $res->getCdrResponse();
-    $util->writeCdr($retention, $res->getCdrZip());
-
-    $util->showResponse($retention, $cdr);
-} else {
-    echo $util->getErrorResponse($res->getError());
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
+
+$util->showResponse($retention, $result);

@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Greenter\Model\Response\BillResult;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\SaleDetail;
@@ -57,19 +56,15 @@ $invoice->setItems([$item])
     ]);
 
 // Envio a SUNAT.
-$see = $util->getSee('https://beatose.herokuapp.com/ol-ti-itcpe/billService');
+$sunat = $util->getSunatOse('https://beatose.herokuapp.com/ol-ti-itcpe/billService', '20123456789MODDATOS', 'moddatos');
 
-$res = $see->send($invoice);
-$util->writeXml($invoice, $see->getLastXml());
+$result = $sunat->send($invoice);
+$util->writeXml($invoice, $result->xml);
+$util->writeCdr($invoice, $result->cdrZip);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
     exit();
 }
 
-/** @var BillResult $res */
-$cdr = $res->getCdrResponse();
-$util->writeCdr($invoice, $res->getCdrZip());
-
-$util->showResponse($invoice, $cdr);
+$util->showResponse($invoice, $result);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Greenter\Model\Client\Client;
 use Greenter\Model\Summary\Summary;
 use Greenter\Model\Summary\SummaryDetail;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -36,27 +35,25 @@ $sum->setFechaDocumentos(new \DateTime('-3days'))
     ->setItems([$detiail]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($sum);
-$util->writeXml($sum, $see->getLastXml());
+$result = $sunat->send($sum);
+$util->writeXml($sum, $result->xml);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+// SUNAT lo procesa después: devuelve un ticket para consultar el resultado
+if (!$result->isPending()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-/** @var \Greenter\Model\Response\SummaryResult $res */
-$ticket = $res->getTicket();
-echo 'Ticket :<strong>' . $ticket .'</strong>';
+echo 'Ticket :<strong>' . $result->ticket .'</strong>';
 
-$res = $see->getStatus($ticket);
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+$result = $sunat->status($result->ticket);
+$util->writeCdr($sum, $result->cdrZip);
+
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-$cdr = $res->getCdrResponse();
-$util->writeCdr($sum, $res->getCdrZip());
-
-$util->showResponse($sum, $cdr);
+$util->showResponse($sum, $result);

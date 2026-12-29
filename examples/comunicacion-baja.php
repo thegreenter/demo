@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use Greenter\Model\Response\SummaryResult;
 use Greenter\Model\Voided\Voided;
 use Greenter\Model\Voided\VoidedDetail;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -32,27 +30,25 @@ $voided->setCorrelativo('00111')
     ->setItems([$detail1, $detail2]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($voided);
-$util->writeXml($voided, $see->getLastXml());
+$result = $sunat->send($voided);
+$util->writeXml($voided, $result->xml);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+// SUNAT lo procesa después: devuelve un ticket para consultar el resultado
+if (!$result->isPending()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-/** @var SummaryResult $res */
-$ticket = $res->getTicket();
-echo 'Ticket :<strong>' . $ticket .'</strong>';
+echo 'Ticket :<strong>' . $result->ticket .'</strong>';
 
-$res = $see->getStatus($ticket);
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+$result = $sunat->status($result->ticket);
+$util->writeCdr($voided, $result->cdrZip);
+
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-$cdr = $res->getCdrResponse();
-$util->writeCdr($voided, $res->getCdrZip());
-
-$util->showResponse($voided, $cdr);
+$util->showResponse($voided, $result);

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0e9663e257315cf7aebe8eba9a038c1b",
+    "content-hash": "be0133f91570d2faff4ceb164ad9b508",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -322,6 +322,70 @@
             "time": "2026-12-29T19:57:30+00:00"
         },
         {
+            "name": "greenter/cpe",
+            "version": "v6.0.0-beta.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/thegreenter/cpe.git",
+                "reference": "6792966a17da5668065032a1c45daa1dabf89173"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/thegreenter/cpe/zipball/6792966a17da5668065032a1c45daa1dabf89173",
+                "reference": "6792966a17da5668065032a1c45daa1dabf89173",
+                "shasum": ""
+            },
+            "require": {
+                "ext-openssl": "*",
+                "greenter/core": "^6.0",
+                "greenter/gre-api": "^2.0",
+                "greenter/ws": "^6.0",
+                "greenter/xml": "^6.0",
+                "greenter/xml-utils": "^6.0",
+                "greenter/xmldsig": "^6.0",
+                "guzzlehttp/guzzle": "^7.5 || ^8.0",
+                "php": ">=8.1"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^9"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "6.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Greenter\\Cpe\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Giancarlos Salas",
+                    "email": "giansalex@gmail.com"
+                }
+            ],
+            "description": "Genera, firma y envía comprobantes electrónicos a SUNAT con una sola clase",
+            "homepage": "https://greenter.dev/",
+            "keywords": [
+                "cpe",
+                "facturacion-electronica",
+                "greenter",
+                "sunat"
+            ],
+            "support": {
+                "forum": "https://community.greenter.dev/",
+                "issues": "https://github.com/thegreenter/cpe/issues",
+                "source": "https://github.com/thegreenter/cpe/tree/v6.0.0-beta.1"
+            },
+            "time": "2026-12-29T19:57:31+00:00"
+        },
+        {
             "name": "greenter/gre-api",
             "version": "v2.0.1",
             "source": {
@@ -375,68 +439,6 @@
                 "source": "https://github.com/thegreenter/gre-api"
             },
             "time": "2026-12-16T00:29:33+00:00"
-        },
-        {
-            "name": "greenter/lite",
-            "version": "v6.0.0-beta.1",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/thegreenter/lite.git",
-                "reference": "09ad10999533078a90f818acbc636d4b4a1c4cdc"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/thegreenter/lite/zipball/09ad10999533078a90f818acbc636d4b4a1c4cdc",
-                "reference": "09ad10999533078a90f818acbc636d4b4a1c4cdc",
-                "shasum": ""
-            },
-            "require": {
-                "ext-dom": "*",
-                "greenter/core": "^6.0",
-                "greenter/ws": "^6.0",
-                "greenter/xml": "^6.0",
-                "greenter/xml-utils": "^6.0",
-                "greenter/xmldsig": "^6.0",
-                "php": ">=8.1"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^9"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "6.0-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Greenter\\": "src/Greenter/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Giancarlos Salas",
-                    "email": "giansalex@gmail.com"
-                }
-            ],
-            "description": "Greenter lite version",
-            "homepage": "https://greenter.dev/",
-            "keywords": [
-                "facturacion-electronica",
-                "greenter",
-                "sunat",
-                "xml"
-            ],
-            "support": {
-                "forum": "https://community.greenter.dev/",
-                "issues": "https://github.com/thegreenter/lite/issues",
-                "source": "https://github.com/thegreenter/lite/tree/v6.0.0-beta.1"
-            },
-            "time": "2026-12-24T16:09:20+00:00"
         },
         {
             "name": "greenter/report",

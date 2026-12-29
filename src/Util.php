@@ -5,14 +5,16 @@ declare(strict_types=1);
 use Data\DocumentGeneratorInterface;
 use Data\SharedStore;
 use Dompdf\Dompdf;
-use Greenter\Api;
+use Greenter\Cpe\Certificate;
+use Greenter\Cpe\ClaveSol;
+use Greenter\Cpe\GreCredentials;
+use Greenter\Cpe\Result;
+use Greenter\Cpe\Sunat;
+use Greenter\Cpe\XmlGenerator;
 use Greenter\Model\DocumentInterface;
-use Greenter\Model\Response\CdrResponse;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Report\HtmlReport;
 use Greenter\Report\Resolver\DefaultTemplateResolver;
-use Greenter\See;
-use Greenter\XmlUtils\SignatureDigestReader;
 
 final class Util
 {
@@ -39,46 +41,62 @@ final class Util
         return self::$current;
     }
 
-    public function getSee(?string $endpoint): See
+    /**
+     * Entorno de pruebas de SUNAT, para todos los comprobantes excepto las guías de remisión.
+     */
+    public function getSunat(): Sunat
     {
-        $see = new See();
-        $see->setService($endpoint);
-        $certificate = file_get_contents(__DIR__ . '/../resources/cert.pem');
-        if ($certificate === false) {
-            throw new Exception('No se pudo cargar el certificado');
-        }
-        $see->setCertificate($certificate);
         /**
          * Clave SOL
          * Ruc     = 20123456789
          * Usuario = MODDATOS
          * Clave   = moddatos
          */
-        $see->setClaveSOL('20123456789', 'MODDATOS', 'moddatos');
-        $see->setCachePath(__DIR__ . '/../cache');
-
-        return $see;
+        return Sunat::beta(
+            $this->getCertificate(),
+            new ClaveSol('20123456789', 'MODDATOS', 'moddatos'),
+            $this->getXmlGenerator()
+        );
     }
 
-    public function getSeeApi(): Api
+    /**
+     * Guías de remisión. SUNAT no tiene un API de pruebas para guías, se usa el de Nubefact.
+     */
+    public function getSunatGuia(): Sunat
     {
-        $api = new Api([
-            'auth' => 'https://gre-test.nubefact.com/v1',
-            'cpe' => 'https://gre-test.nubefact.com/v1',
-        ]);
+        return Sunat::beta(
+            $this->getCertificate(),
+            new ClaveSol('20161515648', 'MODDATOS', 'MODDATOS'),
+            $this->getXmlGenerator(),
+            gre: new GreCredentials(
+                'test-85e5b0ae-255c-4891-a595-0b98c65c9854',
+                'test-Hty/M6QshYvPgItX2P0+Kw==',
+                url: 'https://gre-test.nubefact.com/v1'
+            )
+        );
+    }
+
+    /**
+     * Operador de servicios electrónicos (OSE).
+     */
+    public function getSunatOse(string $url, string $user, string $password): Sunat
+    {
+        return Sunat::ose($this->getCertificate(), $url, $user, $password, $this->getXmlGenerator());
+    }
+
+    public function getCertificate(): Certificate
+    {
         $certificate = file_get_contents(__DIR__ . '/../resources/cert.pem');
         if ($certificate === false) {
             throw new Exception('No se pudo cargar el certificado');
         }
-        return $api->setBuilderOptions([
-                'strict_variables' => true,
-                'optimizations' => 0,
-                'debug' => true,
-                'cache' => false,
-            ])
-            ->setApiCredentials('test-85e5b0ae-255c-4891-a595-0b98c65c9854', 'test-Hty/M6QshYvPgItX2P0+Kw==')
-            ->setClaveSOL('20161515648', 'MODDATOS', 'MODDATOS')
-            ->setCertificate($certificate);
+
+        return Certificate::fromPem($certificate);
+    }
+
+    private function getXmlGenerator(): XmlGenerator
+    {
+        return new XmlGenerator(__DIR__ . '/../cache');
     }
 
     public function getGRECompany(): \Greenter\Model\Company\Company
@@ -88,22 +106,25 @@ final class Util
             ->setRazonSocial('GREENTER S.A.C.');
     }
 
-    public function showResponse(DocumentInterface $document, CdrResponse $cdr): void
+    public function showResponse(DocumentInterface $document, Result $result): void
     {
         $filename = $document->getName();
 
         require __DIR__.'/../views/response.php';
     }
 
-    public function getErrorResponse(\Greenter\Model\Response\Error $error): string
+    public function getErrorResponse(Result $result): string
     {
-        $result = <<<HTML
-        <h2 class="text-danger">Error:</h2><br>
-        <b>Código:</b>{$error->getCode()}<br>
-        <b>Descripción:</b>{$error->getMessage()}<br>
-HTML;
+        $error = $result->error;
+        if ($error === null) {
+            return "<br>SUNAT aún está procesando el comprobante, consulte el ticket {$result->ticket} después.";
+        }
 
-        return $result;
+        return <<<HTML
+        <h2 class="text-danger">Error:</h2><br>
+        <b>Código:</b>{$error->code}<br>
+        <b>Descripción:</b>{$error->message}<br>
+HTML;
     }
 
     public function writeXml(DocumentInterface $document, ?string $xml): void
@@ -113,6 +134,10 @@ HTML;
 
     public function writeCdr(DocumentInterface $document, ?string $zip): void
     {
+        if ($zip === null) {
+            return;
+        }
+
         $this->writeFile('R-'.$document->getName().'.zip', $zip);
     }
 
@@ -141,7 +166,7 @@ HTML;
         $template = $resolver->getTemplate($document);
         $html->setTemplate($template);
 
-        $hash = $this->getHash($document);
+        $hash = $this->getSunat()->sign($document)->hash;
         $params = self::getParametersPdf();
         $params['system']['hash'] = $hash;
         $params['user']['footer'] = '<div>consulte en <a href="https://github.com/giansalex/sufel">sufel.com</a></div>';
@@ -212,14 +237,6 @@ HTML;
         header('Content-Length: ' . strlen($content));
 
         echo $content;
-    }
-
-    private function getHash(DocumentInterface $document): string
-    {
-        $see = $this->getSee('');
-        $xml = $see->getXmlSigned($document);
-
-        return (new SignatureDigestReader())->fromString((string)$xml);
     }
 
     /**

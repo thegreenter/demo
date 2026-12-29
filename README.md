@@ -16,7 +16,7 @@ Ejemplos de comprobantes electrónicos empleando [Greenter](https://github.com/t
 - Extracción del Hash o Valor Resumen
 - Representación Impresa, PDF, QR
 
-> Los ejemplos usan [Greenter 6.0](https://github.com/thegreenter/greenter/blob/master/UPGRADE-6.0.md), actualmente en beta.
+> Los ejemplos usan [Greenter 6.0](https://github.com/thegreenter/greenter/blob/master/UPGRADE-6.0.md), actualmente en beta, con el paquete [`greenter/cpe`](https://github.com/thegreenter/greenter/tree/master/packages/cpe).
 
 ### Pasos
 

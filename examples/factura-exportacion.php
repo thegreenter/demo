@@ -3,12 +3,10 @@
 declare(strict_types=1);
 
 use Greenter\Model\Client\Client;
-use Greenter\Model\Response\BillResult;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Sale\Legend;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require dirname(__DIR__).'/vendor/autoload.php';
 
@@ -60,19 +58,15 @@ $invoice->setItems([$item])
     ]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($invoice);
-$util->writeXml($invoice, $see->getLastXml());
+$result = $sunat->send($invoice);
+$util->writeXml($invoice, $result->xml);
+$util->writeCdr($invoice, $result->cdrZip);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-
-    return;
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-/** @var BillResult $res */
-$cdr = $res->getCdrResponse();
-$util->writeCdr($invoice, $res->getCdrZip());
-
-$util->showResponse($invoice, $cdr);
+$util->showResponse($invoice, $result);
