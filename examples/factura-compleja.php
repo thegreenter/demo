@@ -15,122 +15,121 @@ $util = Util::getInstance();
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
-    ->setFecVencimiento(new DateTime())
+    ->setFechaVencimiento(new DateTime())
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('126')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setCompany($util->shared->getCompany())
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(200)
-    ->setMtoOperExoneradas(100)
-    ->setMtoOperInafectas(200)
-    ->setMtoOperGratuitas(300)
-    ->setMtoIGV(36)
-    ->setMtoIGVGratuitas(18)
+    ->setMoneda('PEN')
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(200)
+    ->setTotalExoneradas(100)
+    ->setTotalInafectas(200)
+    ->setTotalGratuitas(300)
+    ->setIgv(36)
+    ->setIgvGratuitas(18)
     ->setTotalImpuestos(36) // IGV + ISC + OTH
     ->setValorVenta(500)
-    ->setSubTotal(536)
-    ->setMtoImpVenta(536);
+    ->setPrecioVenta(536)
+    ->setTotal(536);
 
 // Gravado
 $item1 = new SaleDetail();
-$item1->setCodProducto('P001')
+$item1->setCodigo('P001')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 1')
     ->setCantidad(2)
-    ->setMtoValorUnitario(100)
-    ->setMtoValorVenta(200)
-    ->setMtoBaseIgv(200)
+    ->setValorUnitario(100)
+    ->setValorVenta(200)
+    ->setBaseIgv(200)
     ->setPorcentajeIgv(18)
     ->setIgv(36)
-    ->setTipAfeIgv('10') // Catalog 07: Gravado
+    ->setAfectacionIgv('10') // Catalog 07: Gravado
     ->setTotalImpuestos(36)
-    ->setMtoPrecioUnitario(118);
+    ->setPrecioUnitario(118);
 
 // Exonerado
 $item2 = new SaleDetail();
-$item2->setCodProducto('P002')
+$item2->setCodigo('P002')
     ->setUnidad('KG')
     ->setDescripcion('PROD 2')
     ->setCantidad(2)
-    ->setMtoValorUnitario(50)
-    ->setMtoValorVenta(100)
-    ->setMtoBaseIgv(100)
+    ->setValorUnitario(50)
+    ->setValorVenta(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(0)
     ->setIgv(0)
-    ->setTipAfeIgv('20') // Catalog 07: Exonerado
+    ->setAfectacionIgv('20') // Catalog 07: Exonerado
     ->setTotalImpuestos(0)
-    ->setMtoPrecioUnitario(50);
+    ->setPrecioUnitario(50);
 
 // Inafecto
 $item3 = new SaleDetail();
-$item3->setCodProducto('P003')
+$item3->setCodigo('P003')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 3')
     ->setCantidad(2)
-    ->setMtoValorUnitario(100)
-    ->setMtoValorVenta(200)
-    ->setMtoBaseIgv(200)
+    ->setValorUnitario(100)
+    ->setValorVenta(200)
+    ->setBaseIgv(200)
     ->setPorcentajeIgv(0)
     ->setIgv(0)
-    ->setTipAfeIgv('30') // Catalog 07: Inafecto
+    ->setAfectacionIgv('30') // Catalog 07: Inafecto
     ->setTotalImpuestos(0)
-    ->setMtoPrecioUnitario(100);
+    ->setPrecioUnitario(100);
 
 // Gravado gratuito
 $item4 = new SaleDetail();
-$item4->setCodProducto('P004')
+$item4->setCodigo('P004')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 4')
     ->setCantidad(1)
-    ->setMtoValorUnitario(0)
-    ->setMtoValorGratuito(100)
-    ->setMtoValorVenta(100)
-    ->setMtoBaseIgv(100)
+    ->setValorUnitario(0)
+    ->setValorGratuito(100)
+    ->setValorVenta(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(18)
     ->setIgv(18)
-    ->setTipAfeIgv('13') // Catalog 07: Gravado - Retiro,
+    ->setAfectacionIgv('13') // Catalog 07: Gravado - Retiro,
     ->setTotalImpuestos(18)
-    ->setMtoPrecioUnitario(0)
+    ->setPrecioUnitario(0)
 ;
 
 // Inafecto gratuito
 $item5 = new SaleDetail();
-$item5->setCodProducto('P005')
+$item5->setCodigo('P005')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 5')
     ->setCantidad(2)
-    ->setMtoValorUnitario(0)
-    ->setMtoValorGratuito(100)
-    ->setMtoValorVenta(200)
-    ->setMtoBaseIgv(200)
+    ->setValorUnitario(0)
+    ->setValorGratuito(100)
+    ->setValorVenta(200)
+    ->setBaseIgv(200)
     ->setPorcentajeIgv(0)
     ->setIgv(0)
-    ->setTipAfeIgv('32') // Catalog 07: Inafecto - Retiro,
+    ->setAfectacionIgv('32') // Catalog 07: Inafecto - Retiro,
     ->setTotalImpuestos(0)
-    ->setMtoPrecioUnitario(0)
+    ->setPrecioUnitario(0)
 ;
 
-$invoice->setDetails([$item1, $item2, $item3, $item4, $item5])
-    ->setLegends([
+$invoice->setItems([$item1, $item2, $item3, $item4, $item5])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON QUINIENTOS TREINTA Y SEIS CON OO/100 SOLES'),
+            ->setCodigo('1000')
+            ->setValor('SON QUINIENTOS TREINTA Y SEIS CON OO/100 SOLES'),
         (new Legend())
-            ->setCode('1002')
-            ->setValue('TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE')
+            ->setCodigo('1002')
+            ->setValor('TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE')
     ]);
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::FE_BETA);
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
@@ -138,7 +137,7 @@ if (!$res->isSuccess()) {
     exit();
 }
 
-/**@var $res BillResult */
+/** @var BillResult $res */
 $cdr = $res->getCdrResponse();
 $util->writeCdr($invoice, $res->getCdrZip());
 

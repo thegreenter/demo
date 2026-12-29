@@ -17,77 +17,76 @@ $util = Util::getInstance();
 // Factura con descuento por linea (que afecta la base imponible).
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101') // Cat.51
     ->setTipoDoc('01')
     ->setSerie('FE01')
     ->setCorrelativo('1')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setCompany($util->shared->getCompany())
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(66) // suma de v. venta (items).
-    ->setMtoIGV(11.88)
+    ->setMoneda('PEN')
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(66) // suma de v. venta (items).
+    ->setIgv(11.88)
     ->setTotalImpuestos(11.88)
     ->setValorVenta(66)
-    ->setSubTotal(77.88)
-    ->setMtoImpVenta(77.88);
+    ->setPrecioVenta(77.88)
+    ->setTotal(77.88);
 
 $itemDescuento = new SaleDetail();
-$itemDescuento->setCodProducto('P001')
+$itemDescuento->setCodigo('P001')
     ->setUnidad('NIU')
     ->setDescripcion('Cuadernos')
     ->setCantidad(10)
     ->setDescuentos([
         (new Charge())
-            ->setCodTipo('00') // Catalog. 53 (00: Descuento que afecta la Base Imponible)
-            ->setMontoBase(20) // cantidad * valor unitario
+            ->setCodigo('00') // Catalog. 53 (00: Descuento que afecta la Base Imponible)
+            ->setBase(20) // cantidad * valor unitario
             ->setFactor(0.2) // 20% descuento
             ->setMonto(4)
     ])
-    ->setMtoValorUnitario(2)
-    ->setMtoValorVenta(16) // cantidad * valor unitario - descuento (que afecta la base)
-    ->setMtoBaseIgv(16)
+    ->setValorUnitario(2)
+    ->setValorVenta(16) // cantidad * valor unitario - descuento (que afecta la base)
+    ->setBaseIgv(16)
     ->setPorcentajeIgv(18)
     ->setIgv(2.88)
-    ->setTipAfeIgv('10')
+    ->setAfectacionIgv('10')
     ->setTotalImpuestos(2.88)
-    ->setMtoPrecioUnitario(1.89); // (Valor venta + Total Impuestos) / Cantidad
+    ->setPrecioUnitario(1.89); // (Valor venta + Total Impuestos) / Cantidad
 
 $item2 = new SaleDetail();
-$item2->setCodProducto('P002')
+$item2->setCodigo('P002')
     ->setUnidad('NIU')
     ->setDescripcion('Radio')
     ->setCantidad(1)
-    ->setMtoValorUnitario(50)
-    ->setMtoValorVenta(50)
-    ->setMtoBaseIgv(50)
+    ->setValorUnitario(50)
+    ->setValorVenta(50)
+    ->setBaseIgv(50)
     ->setPorcentajeIgv(18)
     ->setIgv(9)
-    ->setTipAfeIgv('10')
+    ->setAfectacionIgv('10')
     ->setTotalImpuestos(9)
-    ->setMtoPrecioUnitario(59);
+    ->setPrecioUnitario(59);
 
-$invoice->setDetails([$itemDescuento, $item2])
-    ->setLegends([
+$invoice->setItems([$itemDescuento, $item2])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON SETENTA Y SIETE CON 88/100 SOLES')
+            ->setCodigo('1000')
+            ->setValor('SON SETENTA Y SIETE CON 88/100 SOLES')
     ]);
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::FE_BETA);
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
     exit();
 }
 
-/**@var $res BillResult */
+/** @var BillResult $res */
 $cdr = $res->getCdrResponse();
 
 $util->writeCdr($invoice, $res->getCdrZip());

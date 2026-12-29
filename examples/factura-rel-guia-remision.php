@@ -15,58 +15,57 @@ require __DIR__ . '/../vendor/autoload.php';
 $util = Util::getInstance();
 
 $guiaRemision = (new Document())
-    ->setTipoDoc('09') // Guia de Remision remitente: 09, catalogo 01
-    ->setNroDoc('T001-2'); // Serie y correlativo de la guia de remision
+    ->setTipo('09') // Guia de Remision remitente: 09, catalogo 01
+    ->setNumero('T001-2'); // Serie y correlativo de la guia de remision
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
-    ->setFecVencimiento(new DateTime())
+    ->setFechaVencimiento(new DateTime())
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('223')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
+    ->setMoneda('PEN')
     ->setGuias([
         $guiaRemision // Incluir guia remision.
     ])
-    ->setCompany($util->shared->getCompany())
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(200)
-    ->setMtoIGV(36)
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(200)
+    ->setIgv(36)
     ->setTotalImpuestos(36)
     ->setValorVenta(200)
-    ->setSubTotal(236)
-    ->setMtoImpVenta(236);
+    ->setPrecioVenta(236)
+    ->setTotal(236);
 
 $item = new SaleDetail();
-$item->setCodProducto('P001')
+$item->setCodigo('P001')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 1')
     ->setCantidad(2)
-    ->setMtoValorUnitario(100)
-    ->setMtoValorVenta(200)
-    ->setMtoBaseIgv(200)
+    ->setValorUnitario(100)
+    ->setValorVenta(200)
+    ->setBaseIgv(200)
     ->setPorcentajeIgv(18)
     ->setIgv(36)
-    ->setTipAfeIgv('10')
+    ->setAfectacionIgv('10')
     ->setTotalImpuestos(36)
-    ->setMtoPrecioUnitario(118);
+    ->setPrecioUnitario(118);
 
-$invoice->setDetails([$item])
-    ->setLegends([
+$invoice->setItems([$item])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON TRESCIENTOS TREINTA Y SEIS CON OO/100 SOLES')
+            ->setCodigo('1000')
+            ->setValor('SON TRESCIENTOS TREINTA Y SEIS CON OO/100 SOLES')
     ]);
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::FE_BETA);
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
@@ -74,7 +73,7 @@ if (!$res->isSuccess()) {
     exit();
 }
 
-/**@var $res BillResult */
+/** @var BillResult $res */
 $cdr = $res->getCdrResponse();
 $util->writeCdr($invoice, $res->getCdrZip());
 

@@ -1,23 +1,22 @@
-FROM php:7.4-alpine3.13
+FROM php:8.3-alpine
 LABEL owner="Giancarlos Salas"
 LABEL maintainer="giansalex@gmail.com"
 
 # Install deps
-RUN apk update && apk add --no-cache wkhtmltopdf ttf-droid libzip
+RUN apk add --no-cache libpng
 
 # Install php dev dependencies
 RUN apk add --no-cache --virtual .build-green-deps \
     git \
     unzip \
     curl \
+    libpng-dev \
     libxml2-dev
 
 # Configure php extensions
-RUN docker-php-ext-install soap && \
+RUN docker-php-ext-install soap gd && \
     docker-php-ext-configure opcache --enable-opcache && \
     docker-php-ext-install opcache
-
-ENV DOCKER 1
 
 COPY docker/config/opcache.ini $PHP_INI_DIR/conf.d/
 

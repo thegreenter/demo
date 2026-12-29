@@ -16,55 +16,54 @@ $util = Util::getInstance();
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0200') // Tipo Operacion: exportaction
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('125')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('USD')
-    ->setCompany($util->shared->getCompany())
-    ->setClient((new Client()) // Cliente: extranjeria o sin documentos
+    ->setMoneda('USD')
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente((new Client()) // Cliente: extranjeria o sin documentos
         ->setTipoDoc('0')
         ->setNumDoc('-')
-        ->setRznSocial('EXTRANJERO 1')
+        ->setRazonSocial('EXTRANJERO 1')
     )
-    ->setMtoOperExportacion(100)
-    ->setMtoIGV(0)
+    ->setTotalExportacion(100)
+    ->setIgv(0)
     ->setTotalImpuestos(0)
     ->setValorVenta(100)
-    ->setSubTotal(100)
-    ->setMtoImpVenta(100);
+    ->setPrecioVenta(100)
+    ->setTotal(100);
 
 $item = new SaleDetail();
-$item->setCodProducto('P001')
-    ->setCodProdSunat('44121618') // Codigo Producto Sunat, requerido.
+$item->setCodigo('P001')
+    ->setCodSunat('44121618') // Codigo Producto Sunat, requerido.
     ->setUnidad('KG')
     ->setDescripcion('PROD 1')
     ->setCantidad(2)
-    ->setMtoValorUnitario(50)
-    ->setMtoValorVenta(100)
-    ->setMtoBaseIgv(100)
+    ->setValorUnitario(50)
+    ->setValorVenta(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(0)
     ->setIgv(0)
-    ->setTipAfeIgv('40')
+    ->setAfectacionIgv('40')
     ->setTotalImpuestos(0)
-    ->setMtoPrecioUnitario(50)
+    ->setPrecioUnitario(50)
 ;
 
-$invoice->setDetails([$item])
-    ->setLegends([
+$invoice->setItems([$item])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON CIEN CON OO/100 SOLES')
+            ->setCodigo('1000')
+            ->setValor('SON CIEN CON OO/100 SOLES')
     ]);
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::FE_BETA);
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
@@ -72,7 +71,7 @@ if (!$res->isSuccess()) {
     return;
 }
 
-/**@var $res BillResult*/
+/** @var BillResult $res */
 $cdr = $res->getCdrResponse();
 $util->writeCdr($invoice, $res->getCdrZip());
 

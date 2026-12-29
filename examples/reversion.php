@@ -14,33 +14,33 @@ $item1 = new VoidedDetail();
 $item1->setTipoDoc('20')
     ->setSerie('R001')
     ->setCorrelativo('122')
-    ->setDesMotivoBaja('ERROR DE SISTEMA');
+    ->setMotivo('ERROR DE SISTEMA');
 
 $item2 = new VoidedDetail();
 $item2->setTipoDoc('40')
     ->setSerie('P001')
     ->setCorrelativo('111')
-    ->setDesMotivoBaja('ERROR DE RUC');
+    ->setMotivo('ERROR DE RUC');
 
 $reversion = new Reversion();
 $reversion->setCorrelativo('001')
-    ->setFecGeneracion(new DateTime('-3days'))
-    ->setFecComunicacion(new DateTime('-1days'))
-    ->setCompany($util->shared->getCompany())
-    ->setDetails([$item1, $item2]);
+    ->setFechaDocumentos(new DateTime('-3days'))
+    ->setFechaEmision(new DateTime('-1days'))
+    ->setEmisor($util->shared->getCompany())
+    ->setItems([$item1, $item2]);
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::RETENCION_BETA);
 
 $res = $see->send($reversion);
-$util->writeXml($reversion, $see->getFactory()->getLastXml());
+$util->writeXml($reversion, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
     return;
 }
 
-/**@var $res SummaryResult*/
+/** @var SummaryResult $res */
 $ticket = $res->getTicket();
 echo 'Ticket :<strong>' . $ticket .'</strong>';
 

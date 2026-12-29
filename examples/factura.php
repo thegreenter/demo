@@ -15,65 +15,64 @@ $util = Util::getInstance();
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
-    ->setFecVencimiento(new DateTime())
+    ->setFechaVencimiento(new DateTime())
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('123')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setCompany($util->shared->getCompany())
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(200)
-    ->setMtoOperExoneradas(100)
-    ->setMtoIGV(36)
+    ->setMoneda('PEN')
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(200)
+    ->setTotalExoneradas(100)
+    ->setIgv(36)
     ->setTotalImpuestos(36)
     ->setValorVenta(300)
-    ->setSubTotal(336)
-    ->setMtoImpVenta(336)
+    ->setPrecioVenta(336)
+    ->setTotal(336)
     ;
 
 $items = [];
 
 // Detalle gravado
 $items[] = (new SaleDetail())
-    ->setCodProducto('P001')
+    ->setCodigo('P001')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 1')
     ->setCantidad(2)
-    ->setMtoValorUnitario(100)
-    ->setMtoValorVenta(200)
-    ->setMtoBaseIgv(200)
+    ->setValorUnitario(100)
+    ->setValorVenta(200)
+    ->setBaseIgv(200)
     ->setPorcentajeIgv(18)
     ->setIgv(36)
-    ->setTipAfeIgv('10') // Catalog: 07
+    ->setAfectacionIgv('10') // Catalog: 07
     ->setTotalImpuestos(36)
-    ->setMtoPrecioUnitario(118)
+    ->setPrecioUnitario(118)
 ;
 
 // Detalle Exonerado
 $items[] = (new SaleDetail())
-    ->setCodProducto('P002')
+    ->setCodigo('P002')
     ->setUnidad('KG')
     ->setDescripcion('PROD 2')
     ->setCantidad(2)
-    ->setMtoValorUnitario(50)
-    ->setMtoValorVenta(100)
-    ->setMtoBaseIgv(100)
+    ->setValorUnitario(50)
+    ->setValorVenta(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(0)
     ->setIgv(0)
-    ->setTipAfeIgv('20') // Catalog: 07
+    ->setAfectacionIgv('20') // Catalog: 07
     ->setTotalImpuestos(0)
-    ->setMtoPrecioUnitario(50)
+    ->setPrecioUnitario(50)
 ;
 
-$invoice->setDetails($items)
-    ->setLegends([
+$invoice->setItems($items)
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON TRESCIENTOS TREINTA Y SEIS CON OO/100 SOLES')
+            ->setCodigo('1000')
+            ->setValor('SON TRESCIENTOS TREINTA Y SEIS CON OO/100 SOLES')
     ]);
 
 // Envio a SUNAT.
@@ -83,7 +82,7 @@ $see = $util->getSee(SunatEndpoints::FE_BETA);
 //$res = $see->sendXml(get_class($invoice), $invoice->getName(), file_get_contents($ruta_XML));
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
@@ -91,7 +90,7 @@ if (!$res->isSuccess()) {
     exit();
 }
 
-/**@var $res BillResult*/
+/** @var BillResult $res */
 $cdr = $res->getCdrResponse();
 $util->writeCdr($invoice, $res->getCdrZip());
 

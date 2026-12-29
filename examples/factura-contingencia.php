@@ -15,53 +15,52 @@ $util = Util::getInstance();
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('0001')
     ->setCorrelativo('1')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(200)
-    ->setMtoIGV(36)
+    ->setMoneda('PEN')
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(200)
+    ->setIgv(36)
     ->setTotalImpuestos(36)
     ->setValorVenta(200)
-    ->setSubTotal(236)
-    ->setMtoImpVenta(236)
-    ->setCompany($util->shared->getCompany());
+    ->setPrecioVenta(236)
+    ->setTotal(236)
+    ->setEmisor($util->shared->getCompany());
 
 $item1 = new SaleDetail();
-$item1->setCodProducto('P001')
+$item1->setCodigo('P001')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 1')
     ->setCantidad(2)
-    ->setMtoValorUnitario(100)
-    ->setMtoValorVenta(200)
-    ->setMtoBaseIgv(200)
+    ->setValorUnitario(100)
+    ->setValorVenta(200)
+    ->setBaseIgv(200)
     ->setPorcentajeIgv(18)
     ->setIgv(36)
-    ->setTipAfeIgv('10')
+    ->setAfectacionIgv('10')
     ->setTotalImpuestos(36)
-    ->setMtoPrecioUnitario(118)
+    ->setPrecioUnitario(118)
 ;
 
-$invoice->setDetails([$item1])
-    ->setLegends([
+$invoice->setItems([$item1])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON DOSCIENTOS TREINTA Y SEIS CON OO/100 SOLES')
+            ->setCodigo('1000')
+            ->setValor('SON DOSCIENTOS TREINTA Y SEIS CON OO/100 SOLES')
     ]);
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::FE_BETA);
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if ($res->isSuccess()) {
-    /**@var $res BillResult*/
+    /** @var BillResult $res */
     $cdr = $res->getCdrResponse();
     $util->writeCdr($invoice, $res->getCdrZip());
 

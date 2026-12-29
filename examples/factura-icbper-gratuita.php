@@ -15,52 +15,51 @@ $util = Util::getInstance();
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('130')
-    ->setCompany($util->shared->getCompany())
+    ->setEmisor($util->shared->getCompany())
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(200)
-    ->setMtoOperGratuitas(0.10)
-    ->setMtoIGVGratuitas(0.02)
-    ->setMtoIGV(36)
+    ->setMoneda('PEN')
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(200)
+    ->setTotalGratuitas(0.10)
+    ->setIgvGratuitas(0.02)
+    ->setIgv(36)
     ->setIcbper(0.40)
     ->setTotalImpuestos(36.40)
     ->setValorVenta(200)
-    ->setSubTotal(236.40)
-    ->setMtoImpVenta(236.40);
+    ->setPrecioVenta(236.40)
+    ->setTotal(236.40);
 
 $detail = new SaleDetail();
 $detail
-    ->setCodProducto('P001')
+    ->setCodigo('P001')
     ->setUnidad('NIU')
     ->setCantidad(2)
     ->setDescripcion('PRODUCTO 1')
-    ->setMtoBaseIgv(200.00)
+    ->setBaseIgv(200.00)
     ->setPorcentajeIgv(18.0)
     ->setIgv(36)
     ->setTotalImpuestos(36)
-    ->setTipAfeIgv('10')
-    ->setMtoValorVenta(200)
-    ->setMtoValorUnitario(100)
-    ->setMtoPrecioUnitario(118);
+    ->setAfectacionIgv('10')
+    ->setValorVenta(200)
+    ->setValorUnitario(100)
+    ->setPrecioUnitario(118);
 
 $detailBolsa = new SaleDetail();
 $detailBolsa
-    ->setCodProducto('P002')
+    ->setCodigo('P002')
     ->setUnidad('NIU')
     ->setCantidad(2)
     ->setDescripcion('BOLSA DE PLASTICO')
-    ->setMtoValorUnitario(0.00)
-    ->setMtoValorGratuito(0.05)
-    ->setMtoValorVenta(0.10)
-    ->setTipAfeIgv('13') // catalog: 07, Codigo afectacion gratuito,
-    ->setMtoBaseIgv(0.10)
+    ->setValorUnitario(0.00)
+    ->setValorGratuito(0.05)
+    ->setValorVenta(0.10)
+    ->setAfectacionIgv('13') // catalog: 07, Codigo afectacion gratuito,
+    ->setBaseIgv(0.10)
     ->setPorcentajeIgv(18.0)
     ->setIgv(0.02)
     ->setFactorIcbper(0.20) // Factor ICBPER Año actual
@@ -69,18 +68,18 @@ $detailBolsa
 ;
 
 $legend = new Legend();
-$legend->setCode('1000')
-    ->setValue('SON DOSCIENTOS TREINTA Y SIETE CON 00/100 SOLES');
+$legend->setCodigo('1000')
+    ->setValor('SON DOSCIENTOS TREINTA Y SIETE CON 00/100 SOLES');
 
-$invoice->setDetails([$detail, $detailBolsa])
-    ->setLegends([$legend]);
+$invoice->setItems([$detail, $detailBolsa])
+    ->setLeyendas([$legend]);
 
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::FE_BETA);
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
@@ -88,7 +87,7 @@ if (!$res->isSuccess()) {
     exit();
 }
 
-/**@var $res BillResult*/
+/** @var BillResult $res */
 $cdr = $res->getCdrResponse();
 $util->writeCdr($invoice, $res->getCdrZip());
 

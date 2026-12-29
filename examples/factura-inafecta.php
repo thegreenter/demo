@@ -15,50 +15,49 @@ $util = Util::getInstance();
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('137')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setCompany($util->shared->getCompany())
-    ->setClient($util->shared->getClient())
-    ->setMtoOperInafectas(100)
-    ->setMtoIGV(0)
+    ->setMoneda('PEN')
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente($util->shared->getClient())
+    ->setTotalInafectas(100)
+    ->setIgv(0)
     ->setTotalImpuestos(0)
     ->setValorVenta(100)
-    ->setSubTotal(100)
-    ->setMtoImpVenta(100);
+    ->setPrecioVenta(100)
+    ->setTotal(100);
 
 $item = new SaleDetail();
-$item->setCodProducto('P001')
+$item->setCodigo('P001')
     ->setUnidad('KG')
     ->setDescripcion('PROD 1')
     ->setCantidad(2)
-    ->setMtoValorUnitario(50)
-    ->setMtoValorVenta(100)
-    ->setMtoBaseIgv(100)
+    ->setValorUnitario(50)
+    ->setValorVenta(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(0)
     ->setIgv(0)
-    ->setTipAfeIgv('30')
+    ->setAfectacionIgv('30')
     ->setTotalImpuestos(0)
-    ->setMtoPrecioUnitario(50)
+    ->setPrecioUnitario(50)
 ;
 
-$invoice->setDetails([$item])
-    ->setLegends([
+$invoice->setItems([$item])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON CIEN CON OO/100 SOLES')
+            ->setCodigo('1000')
+            ->setValor('SON CIEN CON OO/100 SOLES')
     ]);
 
 // Envio a SUNAT.
 $see = $util->getSee(SunatEndpoints::FE_BETA);
 
 $res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$util->writeXml($invoice, $see->getLastXml());
 
 if (!$res->isSuccess()) {
     echo $util->getErrorResponse($res->getError());
@@ -66,7 +65,7 @@ if (!$res->isSuccess()) {
     return;
 }
 
-/**@var $res BillResult*/
+/** @var BillResult $res */
 $cdr = $res->getCdrResponse();
 $util->writeCdr($invoice, $res->getCdrZip());
 
