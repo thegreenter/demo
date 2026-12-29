@@ -34,11 +34,11 @@ class InvoiceIcbperStore implements DocumentGeneratorInterface
             ->setCliente($this->shared->getClient())
             ->setTotalGravadas(200.20)
             ->setIgv(36.04)
-            ->setIcbper(0.40)
-            ->setTotalImpuestos(36.44)
+            ->setIcbper(2.00)
+            ->setTotalImpuestos(38.04)
             ->setValorVenta(200.20)
-            ->setPrecioVenta(236.64)
-            ->setTotal(236.64);
+            ->setPrecioVenta(238.24)
+            ->setTotal(238.24);
 
         $detail = new SaleDetail();
         $detail
@@ -68,14 +68,14 @@ class InvoiceIcbperStore implements DocumentGeneratorInterface
             ->setBaseIgv(0.20)
             ->setPorcentajeIgv(18.0)
             ->setIgv(0.04)
-            ->setTotalImpuestos(0.44)
-            ->setIcbper(0.40) // (cantidad)*(factor ICBPER)
-            ->setFactorIcbper(0.10)
+            ->setTotalImpuestos(2.04)
+            ->setIcbper(2.00) // (cantidad)*(factor ICBPER)
+            ->setFactorIcbper(0.50) // Tasa vigente desde 2023
         ;
 
         $legend = new Legend();
         $legend->setCodigo('1000')
-            ->setValor('SON DOSCIENTOS TREINTA Y SEIS CON 64/100 SOLES');
+            ->setValor('SON DOSCIENTOS TREINTA Y OCHO CON 24/100 SOLES');
 
         $invoice->setItems([$detail, $detailBolsa])
             ->setLeyendas([$legend]);

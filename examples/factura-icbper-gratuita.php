@@ -28,11 +28,11 @@ $invoice
     ->setTotalGratuitas(0.10)
     ->setIgvGratuitas(0.02)
     ->setIgv(36)
-    ->setIcbper(0.40)
-    ->setTotalImpuestos(36.40)
+    ->setIcbper(1.00)
+    ->setTotalImpuestos(37)
     ->setValorVenta(200)
-    ->setPrecioVenta(236.40)
-    ->setTotal(236.40);
+    ->setPrecioVenta(237)
+    ->setTotal(237);
 
 $detail = new SaleDetail();
 $detail
@@ -62,9 +62,9 @@ $detailBolsa
     ->setBaseIgv(0.10)
     ->setPorcentajeIgv(18.0)
     ->setIgv(0.02)
-    ->setFactorIcbper(0.20) // Factor ICBPER Año actual
-    ->setIcbper(0.40) // (cantidad)*(factor ICBPER)
-    ->setTotalImpuestos(0.42)
+    ->setFactorIcbper(0.50) // Tasa vigente desde 2023
+    ->setIcbper(1.00) // (cantidad)*(factor ICBPER)
+    ->setTotalImpuestos(1.02)
 ;
 
 $legend = new Legend();

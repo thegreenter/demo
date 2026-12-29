@@ -35,9 +35,9 @@ $invoice
     ->setPercepcion((new SalePerception())
         ->setRegimen('51')
         ->setTasa(0.02)
-        ->setBase(200)
-        ->setMonto(4.00)
-        ->setTotal(204.00));
+        ->setBase(236) // Importe total, incluye IGV
+        ->setMonto(4.72) // 236 * 2%
+        ->setTotal(240.72));
 $detail = new SaleDetail();
 $detail->setCodigo('P001')
     ->setUnidad('NIU')

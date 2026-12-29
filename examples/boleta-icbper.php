@@ -31,12 +31,12 @@ $invoice
     ->setCliente($util->shared->getClient())
     ->setTotalGravadas(200.20)
     ->setIgv(36.04)
-    ->setIcbper(0.80)
-    ->setTotalImpuestos(36.84)
+    ->setIcbper(2.00)
+    ->setTotalImpuestos(38.04)
     ->setValorVenta(200.20)
-    ->setPrecioVenta(237.04)
-    ->setRedondeo(0.04)
-    ->setTotal(237);
+    ->setPrecioVenta(238.24)
+    ->setRedondeo(-0.04)
+    ->setTotal(238.20);
 
 $detail = new SaleDetail();
 $detail
@@ -66,14 +66,14 @@ $detailBolsa
     ->setBaseIgv(0.20)
     ->setPorcentajeIgv(18.0)
     ->setIgv(0.04)
-    ->setIcbper(0.80) // (cantidad)*(factor ICBPER)
-    ->setFactorIcbper(0.20)
-    ->setTotalImpuestos(0.84)
+    ->setIcbper(2.00) // (cantidad)*(factor ICBPER)
+    ->setFactorIcbper(0.50) // Tasa vigente desde 2023
+    ->setTotalImpuestos(2.04)
 ;
 
 $legend = new Legend();
 $legend->setCodigo('1000')
-    ->setValor('SON DOSCIENTOS TREINTA Y SIETE CON 00/100 SOLES');
+    ->setValor('SON DOSCIENTOS TREINTA Y OCHO CON 20/100 SOLES');
 
 $invoice->setItems([$detail, $detailBolsa])
     ->setLeyendas([$legend]);

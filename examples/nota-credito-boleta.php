@@ -46,7 +46,7 @@ $detail1
     ->setTotalImpuestos(18)
     ->setValorVenta(100)
     ->setValorUnitario(50)
-    ->setPrecioUnitario(56);
+    ->setPrecioUnitario(59);
 
 $detail2 = new SaleDetail();
 $detail2
@@ -61,7 +61,7 @@ $detail2
     ->setTotalImpuestos(18)
     ->setValorVenta(100)
     ->setValorUnitario(50)
-    ->setPrecioUnitario(56);
+    ->setPrecioUnitario(59);
 
 $legend = new Legend();
 $legend->setCodigo('1000')

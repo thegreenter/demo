@@ -53,16 +53,16 @@ class NoteStore implements DocumentGeneratorInterface
         $detail1 = new SaleDetail();
         $detail1->setCodigo('C023')
             ->setUnidad('NIU')
-            ->setCantidad(2)
+            ->setCantidad(4)
             ->setDescripcion('PROD 1')
-            ->setBaseIgv(100.00)
+            ->setBaseIgv(200.00)
             ->setPorcentajeIgv(18.0)
-            ->setIgv(18)
+            ->setIgv(36)
             ->setAfectacionIgv('10')
-            ->setTotalImpuestos(18)
-            ->setValorVenta(100)
-            ->setValorUnitario(50.2211133332222)
-            ->setPrecioUnitario(56);
+            ->setTotalImpuestos(36)
+            ->setValorVenta(200)
+            ->setValorUnitario(50)
+            ->setPrecioUnitario(59);
 
         $legend = new Legend();
         $legend->setCodigo('1000')
