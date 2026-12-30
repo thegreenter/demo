@@ -1,4 +1,4 @@
-# ![Greenter](https://cdn.giansalex.dev/images/github/greenter-ico.png) Greenter Demo
+# ![Greenter](https://greenter.dev/img/greenter-icon-48.png) Greenter Demo
 ![CI](https://github.com/thegreenter/demo/workflows/CI/badge.svg)
 [![GitHub repo size in bytes](https://img.shields.io/github/repo-size/thegreenter/demo.svg?style=flat-square)](https://github.com/thegreenter/demo)
 [![GitHub issues](https://img.shields.io/github/issues/thegreenter/demo.svg?style=flat-square)](https://github.com/thegreenter/demo/issues)   
