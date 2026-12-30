@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-use Greenter\Cpe\ClaveSol;
-use Greenter\Cpe\Result;
-use Greenter\Cpe\Sunat;
 use Greenter\Exception\GreenterException;
+use Greenter\Model\Response\StatusCdrResult;
+use Greenter\Ws\Services\ConsultCdrService;
+use Greenter\Ws\Services\SoapClient;
+use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../../vendor/autoload.php';
 
@@ -31,6 +32,22 @@ function validateFields(array $items): bool
 }
 
 /**
+ * @param string $user
+ * @param string $password
+ * @return ConsultCdrService
+ */
+function getCdrStatusService(?string $user, ?string $password): ConsultCdrService
+{
+    $ws = new SoapClient(SunatEndpoints::FE_CONSULTA_CDR.'?wsdl');
+    $ws->setCredentials($user, $password);
+
+    $service = new ConsultCdrService();
+    $service->setClient($ws);
+
+    return $service;
+}
+
+/**
  * @param string $filename
  * @param string $content
  */
@@ -47,9 +64,9 @@ function savedFile(?string $filename, ?string $content): void
 
 /**
  * @param array<string, string> $fields
- * @return Result|null
+ * @return StatusCdrResult|null
  */
-function process(array $fields): ?Result
+function process(array $fields): ?StatusCdrResult
 {
     global $filename;
 
@@ -61,25 +78,30 @@ function process(array $fields): ?Result
         return null;
     }
 
-    // La consulta de CDR solo existe en producción
-    $sunat = Sunat::production(
-        Util::getInstance()->getCertificate(),
-        new ClaveSol($fields['rucSol'], $fields['userSol'], $fields['passSol'])
-    );
+    $service = getCdrStatusService($fields['rucSol'].$fields['userSol'], $fields['passSol']);
 
-    $name = implode('-', [$fields['ruc'], $fields['tipo'], $fields['serie'], $fields['numero']]);
-    $result = $sunat->cdr($name);
-    if ($result->cdrZip !== null) {
-        $filename = 'R-'.$name.'.zip';
-        savedFile($filename, $result->cdrZip);
+    $arguments = [
+        $fields['ruc'],
+        $fields['tipo'],
+        $fields['serie'],
+        intval($fields['numero'])
+    ];
+    if (isset($fields['cdr'])) {
+        $result = $service->getStatusCdr(...$arguments);
+        if ($result->getCdrZip()) {
+            $filename = 'R-'.implode('-', $arguments).'.zip';
+            savedFile($filename, $result->getCdrZip());
+        }
+
+        return $result;
     }
 
-    return $result;
+    return $service->getStatus(...$arguments);
 }
 
 try {
     $result = process($_POST);
-} catch (GreenterException $e) { // Datos de la consulta no válidos
+} catch (GreenterException $e) { // Respuesta con formato inesperado
     $errorMsg = $e->getMessage();
 }
 ?>
@@ -107,30 +129,31 @@ try {
                     <div class="card-block">
                         <div class="card bg-light text-dark">
                             <div class="card-body">
-                                <?php if ($result->error === null || $result->cdr !== null): ?>
-                                    <strong>Estado: </strong> <?=$result->status->name?> <br>
-                                    <?php if ($result->cdr !== null): ?>
-                                        <strong>Codigo: </strong> <?=$result->cdr->getCode()?> <br>
-                                        <strong>Estado Comprobante: </strong> <?=$result->cdr->getDescription()?>
-                                    <?php endif; ?>
-                                    <?php if (!empty($result->observations)): ?>
-                                        <br>
-                                        <strong>Observaciones: </strong>
-                                        <ul>
-                                        <?php foreach ($result->observations as $note): ?>
-                                            <li><?=htmlspecialchars($note)?></li>
-                                        <?php endforeach; ?>
-                                        </ul>
-                                    <?php endif; ?>
-                                    <?php if (!is_null($filename)): ?>
-                                        <br>
-                                        <strong>CDR: </strong><br>
-                                        <a href="/files/<?=$filename?>"><i class="fa fa-file-archive"></i>&nbsp;<?=$filename?></a>
+                                <?php if ($result->isSuccess()): ?>
+                                    <strong>Codigo: </strong> <?=$result->getCode()?> <br>
+                                    <strong>Mensaje: </strong> <?=$result->getMessage()?> <br>
+                                    <?php if (!is_null($result->getCdrResponse())):?>
+                                        <strong>Estado Comprobante: </strong> <?=$result->getCdrResponse()->getDescription()?>
+                                        <?php if (!empty($result->getCdrResponse()->getNotes())): ?>
+                                            <br>
+                                            <strong>Observaciones: </strong>
+                                            <ul>
+                                            <?php foreach ($result->getCdrResponse()->getNotes() as $note): ?>
+                                                <li><?=$note?></li>
+                                            <?php endforeach; ?>
+                                            </ul>
+                                        <?php endif; ?>
+                                        <?php if (!is_null($filename)): ?>
+                                            <br>
+                                            <strong>CDR: </strong><br>
+                                            <a href="/files/<?=$filename?>"><i class="fa fa-file-archive"></i>&nbsp;<?=$filename?></a>
+                                        <?php endif; ?>
                                     <?php endif; ?>
                                 <?php else: ?>
                                     <div class="alert alert-danger">
-                                        <?=htmlspecialchars($result->error->code)?><br>
-                                        <?=htmlspecialchars($result->error->message)?>
+                                        <?=$result->getCode()?><br>
+                                        <?=$result->getMessage()?><br>
+                                        <?=$result->getError()->getMessage()?>
                                     </div>
                                 <?php endif;?>
                             </div>
@@ -147,7 +170,7 @@ try {
                         <div class="card-body">
                             <?php if (!is_null($errorMsg)):?>
                                 <div class="alert alert-danger">
-                                    <?=htmlspecialchars($errorMsg)?>
+                                    <?=$errorMsg?>
                                 </div>
                             <?php endif; ?>
                             <form method="post">

@@ -84,7 +84,7 @@ final class Util
         return Sunat::ose($this->getCertificate(), $url, $user, $password, $this->getXmlGenerator());
     }
 
-    public function getCertificate(): Certificate
+    private function getCertificate(): Certificate
     {
         $certificate = file_get_contents(__DIR__ . '/../resources/cert.pem');
         if ($certificate === false) {
