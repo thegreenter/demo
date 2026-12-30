@@ -22,7 +22,7 @@ Ejemplos de comprobantes electrónicos empleando [Greenter](https://github.com/t
 
 **Requerimientos**
 - `PHP 8.1` o superior
-- Activar extensiones: `openssl`, `soap`, `curl`, `dom`, `mbstring`, `gd`
+- Activar extensiones: `openssl`, `soap`, `curl`, `dom`, `mbstring`
 
 Clonar el repositorio e instalar las dependencias.
 

@@ -2,19 +2,15 @@ FROM php:8.3-alpine
 LABEL owner="Giancarlos Salas"
 LABEL maintainer="giansalex@gmail.com"
 
-# Install deps
-RUN apk add --no-cache libpng
-
 # Install php dev dependencies
 RUN apk add --no-cache --virtual .build-green-deps \
     git \
     unzip \
     curl \
-    libpng-dev \
     libxml2-dev
 
 # Configure php extensions
-RUN docker-php-ext-install soap gd && \
+RUN docker-php-ext-install soap && \
     docker-php-ext-configure opcache --enable-opcache && \
     docker-php-ext-install opcache
 
