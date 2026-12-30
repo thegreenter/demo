@@ -6,7 +6,7 @@ require __DIR__ . '/../../vendor/autoload.php';
 
 $util = Util::getInstance();
 
-$note =  $util->getGenerator(\Greenter\Data\Generator\NoteStore::class)->create();
+$note =  $util->getGenerator(\Data\Generator\NoteStore::class)->create();
 
 try {
     $pdf = $util->getPdf($note);

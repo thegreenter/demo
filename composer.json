@@ -17,18 +17,18 @@
         }
     },
     "require": {
-        "php": ">=7.4",
+        "php": ">=8.1",
+        "ext-gd": "*",
         "ext-json": "*",
-        "greenter/lite": "^5.0",
-        "greenter/report": "^5.0",
-        "greenter/htmltopdf": "^5.0",
-        "greenter/data": "^5.0"
+        "ext-soap": "*",
+        "dompdf/dompdf": "^3.0",
+        "greenter/cpe": "^6.0",
+        "greenter/report": "^6.0"
     },
     "require-dev": {
-        "phpstan/phpstan": "^1.9"
+        "phpstan/phpstan": "^1.12"
     },
     "scripts": {
-        "post-install-cmd": "@php composer/PostInstall.php",
         "reset-cache": "@php composer/ClearCache.php",
         "lint": "phpstan analyse",
         "lint:ci": "phpstan analyse --error-format=github"
@@ -36,6 +36,9 @@
     "prefer-stable": true,
     "minimum-stability": "dev",
     "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
         "optimize-autoloader": true,
         "classmap-authoritative": true
     }

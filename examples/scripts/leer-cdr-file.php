@@ -3,9 +3,8 @@
 require 'vendor/autoload.php';
 
 use Greenter\Ws\Reader\DomCdrReader;
-use Greenter\Ws\Reader\XmlReader;
-use Greenter\Zip\ZipDecompressDecorator;
-use Greenter\Zip\ZipFly;
+use Greenter\Ws\Zip\ZipDecompressDecorator;
+use Greenter\Ws\Zip\ZipFly;
 
 function getXmlFromZip(?string $cdrContent): string
 {
@@ -27,7 +26,7 @@ if ($zipContent === false) {
     exit();
 }
 
-$cdrReader = new DomCdrReader(new XmlReader());
+$cdrReader = new DomCdrReader();
 
 $xml = getXmlFromZip($zipContent);
 

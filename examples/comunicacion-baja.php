@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use Greenter\Model\Response\SummaryResult;
 use Greenter\Model\Voided\Voided;
 use Greenter\Model\Voided\VoidedDetail;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -15,44 +13,42 @@ $detail1 = new VoidedDetail();
 $detail1->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('02132132')
-    ->setDesMotivoBaja('ERROR EN CÁLCULOS');
+    ->setMotivo('ERROR EN CÁLCULOS');
 
 $detail2 = new VoidedDetail();
 $detail2->setTipoDoc('07')
     ->setSerie('FC01')
     ->setCorrelativo('222')
-    ->setDesMotivoBaja('ERROR DE RUC');
+    ->setMotivo('ERROR DE RUC');
 
 $voided = new Voided();
 $voided->setCorrelativo('00111')
     // Fecha Generacion menor que Fecha comunicacion
-    ->setFecGeneracion(new DateTime('-3days'))
-    ->setFecComunicacion(new DateTime('-1days'))
-    ->setCompany($util->shared->getCompany())
-    ->setDetails([$detail1, $detail2]);
+    ->setFechaDocumentos(new DateTime('-3days'))
+    ->setFechaEmision(new DateTime('-1days'))
+    ->setEmisor($util->shared->getCompany())
+    ->setItems([$detail1, $detail2]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($voided);
-$util->writeXml($voided, $see->getFactory()->getLastXml());
+$result = $sunat->send($voided);
+$util->writeXml($voided, $result->xml);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+// SUNAT lo procesa después: devuelve un ticket para consultar el resultado
+if (!$result->isPending()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-/**@var SummaryResult $res */
-$ticket = $res->getTicket();
-echo 'Ticket :<strong>' . $ticket .'</strong>';
+echo 'Ticket :<strong>' . $result->ticket .'</strong>';
 
-$res = $see->getStatus($ticket);
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+$result = $sunat->status($result->ticket);
+$util->writeCdr($voided, $result->cdrZip);
+
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-$cdr = $res->getCdrResponse();
-$util->writeCdr($voided, $res->getCdrZip());
-
-$util->showResponse($voided, $cdr);
+$util->showResponse($voided, $result);

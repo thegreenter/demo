@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-use Greenter\Model\Retention\Exchange;
+use Greenter\Model\Retention\ExchangeRate;
 use Greenter\Model\Retention\Payment;
 use Greenter\Model\Retention\Retention;
 use Greenter\Model\Retention\RetentionDetail;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -17,51 +16,49 @@ $retention
     ->setSerie('R001')
     ->setCorrelativo('123')
     ->setFechaEmision(new \DateTime())
-    ->setCompany($util->shared->getCompany())
+    ->setEmisor($util->shared->getCompany())
     ->setProveedor($util->shared->getClient())
     ->setObservacion('NOTA /><!-- HI -->')
-    ->setImpRetenido(10)
-    ->setImpPagado(200)
+    ->setTotalRetenido(10)
+    ->setTotalPagado(200)
     ->setRegimen('01')
     ->setTasa(3);
 
 $pay = new Payment();
 $pay->setMoneda('PEN')
     ->setFecha(new \DateTime())
-    ->setImporte(100);
+    ->setMonto(100);
 
-$cambio = new Exchange();
+$cambio = new ExchangeRate();
 $cambio->setFecha(new \DateTime())
     ->setFactor(1)
-    ->setMonedaObj('PEN')
-    ->setMonedaRef('PEN');
+    ->setMonedaDestino('PEN')
+    ->setMonedaOrigen('PEN');
 
 $detail = new RetentionDetail();
 $detail->setTipoDoc('01')
-    ->setNumDoc('F001-1')
+    ->setNumero('F001-1')
     ->setFechaEmision(new \DateTime())
     ->setFechaRetencion(new \DateTime())
     ->setMoneda('PEN')
-    ->setImpTotal(210)
-    ->setImpPagar(200)
-    ->setImpRetenido(10)
-    ->setPagos([$pay])
+    ->setTotal(210)
+    ->setNetoPagar(200)
+    ->setRetenido(10)
+    ->setPago($pay)
     ->setTipoCambio($cambio);
 
-$retention->setDetails([$detail]);
+$retention->setItems([$detail]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::RETENCION_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($retention);
-$util->writeXml($retention, $see->getFactory()->getLastXml());
+$result = $sunat->send($retention);
+$util->writeXml($retention, $result->xml);
+$util->writeCdr($retention, $result->cdrZip);
 
-if ($res->isSuccess()) {
-    /**@var $res \Greenter\Model\Response\BillResult*/
-    $cdr = $res->getCdrResponse();
-    $util->writeCdr($retention, $res->getCdrZip());
-
-    $util->showResponse($retention, $cdr);
-} else {
-    echo $util->getErrorResponse($res->getError());
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
+
+$util->showResponse($retention, $result);

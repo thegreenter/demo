@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Greenter\Exception\GreenterException;
 use Greenter\Model\Response\StatusCdrResult;
 use Greenter\Ws\Services\ConsultCdrService;
 use Greenter\Ws\Services\SoapClient;
@@ -98,7 +99,11 @@ function process(array $fields): ?StatusCdrResult
     return $service->getStatus(...$arguments);
 }
 
-$result = process($_POST);
+try {
+    $result = process($_POST);
+} catch (GreenterException $e) { // Respuesta con formato inesperado
+    $errorMsg = $e->getMessage();
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">

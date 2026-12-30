@@ -7,7 +7,7 @@ Ejemplos de comprobantes electrónicos empleando [Greenter](https://github.com/t
 :speech_balloon: Tienes preguntas, únete al [forum](https://community.greenter.dev/).
 
 ### Topics
-- Generación de XML en el estándar UBL 2.0, 2.1
+- Generación de XML en el estándar UBL 2.1 (resúmenes, retención y percepción en UBL 2.0)
 - Guia de Remisión Remitente (2022).
 - Generación comprobantes de contingencia.
 - Firma digital de XML
@@ -16,11 +16,13 @@ Ejemplos de comprobantes electrónicos empleando [Greenter](https://github.com/t
 - Extracción del Hash o Valor Resumen
 - Representación Impresa, PDF, QR
 
+> Los ejemplos usan [Greenter 6.0](https://github.com/thegreenter/greenter/blob/master/UPGRADE-6.0.md), actualmente en beta, con el paquete [`greenter/cpe`](https://github.com/thegreenter/greenter/tree/master/packages/cpe).
+
 ### Pasos
 
 **Requerimientos**
-- `PHP 7.4` o superior
-- Activar extensiones: `openssl`, `soap`, `curl`
+- `PHP 8.1` o superior
+- Activar extensiones: `openssl`, `soap`, `curl`, `dom`, `mbstring`, `gd`
 
 Clonar el repositorio e instalar las dependencias.
 

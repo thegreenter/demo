@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-use Greenter\Data\DocumentGeneratorInterface;
-use Greenter\Data\GeneratorFactory;
-use Greenter\Data\SharedStore;
+use Data\DocumentGeneratorInterface;
+use Data\SharedStore;
+use Dompdf\Dompdf;
+use Greenter\Cpe\Certificate;
+use Greenter\Cpe\ClaveSol;
+use Greenter\Cpe\GreCredentials;
+use Greenter\Cpe\Result;
+use Greenter\Cpe\Sunat;
+use Greenter\Cpe\XmlGenerator;
 use Greenter\Model\DocumentInterface;
-use Greenter\Model\Response\CdrResponse;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Report\HtmlReport;
-use Greenter\Report\PdfReport;
 use Greenter\Report\Resolver\DefaultTemplateResolver;
-use Greenter\Report\XmlUtils;
-use Greenter\See;
 
 final class Util
 {
@@ -39,47 +41,62 @@ final class Util
         return self::$current;
     }
 
-    public function getSee(?string $endpoint)
+    /**
+     * Entorno de pruebas de SUNAT, para todos los comprobantes excepto las guías de remisión.
+     */
+    public function getSunat(): Sunat
     {
-        $see = new See();
-        $see->setService($endpoint);
-//        $see->setCodeProvider(new XmlErrorCodeProvider());
-        $certificate = file_get_contents(__DIR__ . '/../resources/cert.pem');
-        if ($certificate === false) {
-            throw new Exception('No se pudo cargar el certificado');
-        }
-        $see->setCertificate($certificate);
         /**
          * Clave SOL
-         * Ruc     = 20000000001
+         * Ruc     = 20123456789
          * Usuario = MODDATOS
          * Clave   = moddatos
          */
-        $see->setClaveSOL('20123456789', 'MODDATOS', 'moddatos');
-        $see->setCachePath(__DIR__ . '/../cache');
-
-        return $see;
+        return Sunat::beta(
+            $this->getCertificate(),
+            new ClaveSol('20123456789', 'MODDATOS', 'moddatos'),
+            $this->getXmlGenerator()
+        );
     }
 
-    public function getSeeApi()
+    /**
+     * Guías de remisión. SUNAT no tiene un API de pruebas para guías, se usa el de Nubefact.
+     */
+    public function getSunatGuia(): Sunat
     {
-        $api = new \Greenter\Api([
-            'auth' => 'https://gre-test.nubefact.com/v1',
-            'cpe' => 'https://gre-test.nubefact.com/v1',
-        ]);
+        return Sunat::beta(
+            $this->getCertificate(),
+            new ClaveSol('20161515648', 'MODDATOS', 'MODDATOS'),
+            $this->getXmlGenerator(),
+            gre: new GreCredentials(
+                'test-85e5b0ae-255c-4891-a595-0b98c65c9854',
+                'test-Hty/M6QshYvPgItX2P0+Kw==',
+                url: 'https://gre-test.nubefact.com/v1'
+            )
+        );
+    }
+
+    /**
+     * Operador de servicios electrónicos (OSE).
+     */
+    public function getSunatOse(string $url, string $user, string $password): Sunat
+    {
+        return Sunat::ose($this->getCertificate(), $url, $user, $password, $this->getXmlGenerator());
+    }
+
+    private function getCertificate(): Certificate
+    {
         $certificate = file_get_contents(__DIR__ . '/../resources/cert.pem');
         if ($certificate === false) {
             throw new Exception('No se pudo cargar el certificado');
         }
-        return $api->setBuilderOptions([
-                'strict_variables' => true,
-                'optimizations' => 0,
-                'debug' => true,
-                'cache' => false,
-            ])
-            ->setApiCredentials('test-85e5b0ae-255c-4891-a595-0b98c65c9854', 'test-Hty/M6QshYvPgItX2P0+Kw==')
-            ->setClaveSOL('20161515648', 'MODDATOS', 'MODDATOS')
-            ->setCertificate($certificate);
+
+        return Certificate::fromPem($certificate);
+    }
+
+    private function getXmlGenerator(): XmlGenerator
+    {
+        return new XmlGenerator(__DIR__ . '/../cache');
     }
 
     public function getGRECompany(): \Greenter\Model\Company\Company
@@ -89,22 +106,25 @@ final class Util
             ->setRazonSocial('GREENTER S.A.C.');
     }
 
-    public function showResponse(DocumentInterface $document, CdrResponse $cdr): void
+    public function showResponse(DocumentInterface $document, Result $result): void
     {
         $filename = $document->getName();
 
         require __DIR__.'/../views/response.php';
     }
 
-    public function getErrorResponse(\Greenter\Model\Response\Error $error): string
+    public function getErrorResponse(Result $result): string
     {
-        $result = <<<HTML
-        <h2 class="text-danger">Error:</h2><br>
-        <b>Código:</b>{$error->getCode()}<br>
-        <b>Descripción:</b>{$error->getMessage()}<br>
-HTML;
+        $error = $result->error;
+        if ($error === null) {
+            return "<br>SUNAT aún está procesando el comprobante, consulte el ticket {$result->ticket} después.";
+        }
 
-        return $result;
+        return <<<HTML
+        <h2 class="text-danger">Error:</h2><br>
+        <b>Código:</b>{$error->code}<br>
+        <b>Descripción:</b>{$error->message}<br>
+HTML;
     }
 
     public function writeXml(DocumentInterface $document, ?string $xml): void
@@ -114,6 +134,10 @@ HTML;
 
     public function writeCdr(DocumentInterface $document, ?string $zip): void
     {
+        if ($zip === null) {
+            return;
+        }
+
         $this->writeFile('R-'.$document->getName().'.zip', $zip);
     }
 
@@ -132,7 +156,7 @@ HTML;
         file_put_contents($fileDir.DIRECTORY_SEPARATOR.$filename, $content);
     }
 
-    public function getPdf(DocumentInterface $document): ?string
+    public function getPdf(DocumentInterface $document): string
     {
         $html = new HtmlReport('', [
             'cache' => __DIR__ . '/../cache',
@@ -142,44 +166,50 @@ HTML;
         $template = $resolver->getTemplate($document);
         $html->setTemplate($template);
 
-        $render = new PdfReport($html);
-        $render->setOptions( [
-            'no-outline',
-            'print-media-type',
-            'viewport-size' => '1280x1024',
-            'page-width' => '21cm',
-            'page-height' => '29.7cm',
-            'footer-html' => __DIR__.'/../resources/footer.html',
-        ]);
-        $binPath = self::getPathBin();
-        if (file_exists($binPath)) {
-            $render->setBinPath($binPath);
-        }
-        $hash = $this->getHash($document);
+        $hash = $this->getSunat()->sign($document)->hash;
         $params = self::getParametersPdf();
         $params['system']['hash'] = $hash;
         $params['user']['footer'] = '<div>consulte en <a href="https://github.com/giansalex/sufel">sufel.com</a></div>';
 
-        $pdf = $render->render($document, $params);
-
-        if ($pdf === null) {
-            $error = $render->getExporter()->getError();
-            echo 'Error: '.$error;
-            exit();
-        }
+        $content = $html->render($document, $params);
 
         // Write html
-        $this->writeFile($document->getName().'.html', $render->getHtml());
+        $this->writeFile($document->getName().'.html', $content);
 
-        return $pdf;
+        return $this->htmlToPdf($content);
     }
 
-    public function getGenerator(string $type): ?DocumentGeneratorInterface
+    private function htmlToPdf(?string $html): string
     {
-        $factory = new GeneratorFactory();
-        $factory->shared = $this->shared;
+        // Las plantillas ya incluyen su propio espaciado, se reducen el margen y la escala por defecto de Dompdf.
+        $html = str_replace('</head>', '<style>@page{margin:5px 5px 35px}</style></head>', (string)$html);
 
-        return $factory->create($type);
+        $dompdf = new Dompdf(['dpi' => 110]);
+        $dompdf->setPaper('A4');
+        $dompdf->loadHtml($html);
+        $dompdf->render();
+
+        // Pie de página
+        $canvas = $dompdf->getCanvas();
+        $font = $dompdf->getFontMetrics()->getFont('Helvetica');
+        $canvas->page_text(
+            $canvas->get_width() - 190,
+            $canvas->get_height() - 25,
+            'Document generated by Greenter. {PAGE_NUM}/{PAGE_COUNT}',
+            $font,
+            7,
+            [0.47, 0.47, 0.47]
+        );
+
+        return $dompdf->output();
+    }
+
+    /**
+     * @param class-string<DocumentGeneratorInterface> $type
+     */
+    public function getGenerator(string $type): DocumentGeneratorInterface
+    {
+        return new $type($this->shared);
     }
 
     /**
@@ -207,29 +237,6 @@ HTML;
         header('Content-Length: ' . strlen($content));
 
         echo $content;
-    }
-
-    public static function getPathBin(): string
-    {
-        $path = __DIR__.'/../vendor/bin/wkhtmltopdf';
-        if (self::isWindows()) {
-            $path .= '.exe';
-        }
-
-        return $path;
-    }
-
-    public static function isWindows(): bool
-    {
-        return strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
-    }
-
-    private function getHash(DocumentInterface $document): ?string
-    {
-        $see = $this->getSee('');
-        $xml = $see->getXmlSigned($document);
-
-        return (new XmlUtils())->getHashSign($xml);
     }
 
     /**

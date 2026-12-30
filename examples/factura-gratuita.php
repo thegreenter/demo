@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use Greenter\Model\Response\BillResult;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Sale\Legend;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -16,59 +14,55 @@ $util = Util::getInstance();
 // Venta
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('0101')
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('131')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setClient($util->shared->getClient())
-    ->setCompany($util->shared->getCompany())
-    ->setMtoOperGratuitas(200)
-    ->setMtoIGVGratuitas(36)
+    ->setMoneda('PEN')
+    ->setCliente($util->shared->getClient())
+    ->setEmisor($util->shared->getCompany())
+    ->setTotalGratuitas(200)
+    ->setIgvGratuitas(36)
     ->setTotalImpuestos(0)
     ->setValorVenta(0)
-    ->setSubTotal(0)
-    ->setMtoImpVenta(0);
+    ->setPrecioVenta(0)
+    ->setTotal(0);
 
 $detail = new SaleDetail();
-$detail->setCodProducto('P001')
+$detail->setCodigo('P001')
     ->setUnidad('NIU')
     ->setDescripcion('PROD 1')
     ->setCantidad(2)
-    ->setMtoValorUnitario(0)
-    ->setMtoValorGratuito(100)
-    ->setMtoValorVenta(200)
-    ->setMtoBaseIgv(200)
+    ->setValorUnitario(0)
+    ->setValorGratuito(100)
+    ->setValorVenta(200)
+    ->setBaseIgv(200)
     ->setPorcentajeIgv(18)
     ->setIgv(36)
-    ->setTipAfeIgv('11')
+    ->setAfectacionIgv('11')
     ->setTotalImpuestos(36)
-    ->setMtoPrecioUnitario(0)
+    ->setPrecioUnitario(0)
 ;
 
-$invoice->setDetails([$detail])
-    ->setLegends([
+$invoice->setItems([$detail])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1002')
-            ->setValue('TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE')
+            ->setCodigo('1002')
+            ->setValor('TRANSFERENCIA GRATUITA DE UN BIEN Y/O SERVICIO PRESTADO GRATUITAMENTE')
     ]);
 
 // Envio a SUNAT.
-$see =$util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$result = $sunat->send($invoice);
+$util->writeXml($invoice, $result->xml);
+$util->writeCdr($invoice, $result->cdrZip);
 
-if ($res->isSuccess()) {
-    /**@var $res BillResult*/
-    $cdr = $res->getCdrResponse();
-    $util->writeCdr($invoice, $res->getCdrZip());
-
-    $util->showResponse($invoice, $cdr);
-} else {
-    echo $util->getErrorResponse($res->getError());
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
+$util->showResponse($invoice, $result);

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Greenter\Model\Sale\Document;
 use Greenter\Model\Sale\Note;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Sale\Legend;
@@ -12,42 +13,47 @@ $util = Util::getInstance();
 
 $note = new Note();
 $note
-    ->setTipDocAfectado('01')
-    ->setNumDocfectado('F001-111')
+    ->setDocAfectado((new Document())
+        ->setTipo('01')
+        ->setNumero('F001-111'))
     ->setCodMotivo('02')
-    ->setDesMotivo('AUMENTO EN EL VALOR')
+    ->setMotivo('AUMENTO EN EL VALOR')
     ->setTipoDoc('08')
     ->setSerie('FF01')
     ->setFechaEmision(new DateTime())
     ->setCorrelativo('123')
-    ->setTipoMoneda('PEN')
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(200)
-    ->setMtoOperExoneradas(0)
-    ->setMtoOperInafectas(0)
-    ->setMtoIGV(36)
-    ->setMtoImpVenta(236)
-    ->setCompany($util->shared->getCompany());
+    ->setMoneda('PEN')
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(600)
+    ->setTotalExoneradas(0)
+    ->setTotalInafectas(0)
+    ->setIgv(108)
+    ->setTotalImpuestos(108)
+    ->setTotal(708)
+    ->setEmisor($util->shared->getCompany());
 
 $item1 = new SaleDetail();
-$item1->setCodProducto('C023')
+$item1->setCodigo('C023')
     ->setUnidad('NIU')
     ->setCantidad(2)
     ->setDescripcion('PROD 1')
+    ->setBaseIgv(100)
+    ->setPorcentajeIgv(18)
     ->setIgv(18)
-    ->setTipAfeIgv('10')
-    ->setMtoValorVenta(100)
-    ->setMtoValorUnitario(50)
-    ->setMtoPrecioUnitario(56);
+    ->setAfectacionIgv('10')
+    ->setTotalImpuestos(18)
+    ->setValorVenta(100)
+    ->setValorUnitario(50)
+    ->setPrecioUnitario(59);
 
 $items = $util->generator($item1, 6);
 
 $legend = new Legend();
-$legend->setCode('1000')
-    ->setValue('SON CIEN CON 00/100 SOLES');
+$legend->setCodigo('1000')
+    ->setValor('SON SETECIENTOS OCHO CON 00/100 SOLES');
 
-$note->setDetails($items)
-    ->setLegends([$legend]);
+$note->setItems($items)
+    ->setLeyendas([$legend]);
 
 try {
     $pdf = $util->getPdf($note);

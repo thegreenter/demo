@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-use Greenter\Model\Response\BillResult;
 use Greenter\Model\Sale\Detraction;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Sale\Legend;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -16,73 +14,68 @@ $util = Util::getInstance();
 
 $invoice = new Invoice();
 $invoice
-    ->setUblVersion('2.1')
     ->setTipoOperacion('1001') // Catalogo 51: Detracción
     ->setTipoDoc('01')
     ->setSerie('F001')
     ->setCorrelativo('127')
     ->setFechaEmision(new DateTime())
     ->setFormaPago(new FormaPagoContado())
-    ->setTipoMoneda('PEN')
-    ->setCompany($util->shared->getCompany())
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(800)
-    ->setMtoIGV(144)
+    ->setMoneda('PEN')
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(800)
+    ->setIgv(144)
     ->setTotalImpuestos(144)
     ->setValorVenta(800)
-    ->setSubTotal(944)
-    ->setMtoImpVenta(944)
+    ->setPrecioVenta(944)
+    ->setTotal(944)
     ->setDetraccion(
     // MONEDA SIEMPRE EN SOLES
         (new Detraction())
             // Carnes y despojos comestibles
-            ->setCodBienDetraccion('014') // catalog. 54
+            ->setCodBien('014') // catalog. 54
             // Deposito en cuenta
-            ->setCodMedioPago('001') // catalog. 59
-            ->setCtaBanco('0004-3342343243')
-            ->setPercent(4.00)
-            ->setMount(37.76)
+            ->setMedioPago('001') // catalog. 59
+            ->setCuenta('0004-3342343243')
+            ->setPorcentaje(4.00)
+            ->setMonto(37.76)
     );
 
 $detail = new SaleDetail();
-$detail->setCodProducto('P001')
+$detail->setCodigo('P001')
     ->setUnidad('ZZ')
     ->setDescripcion('PROD 1')
     ->setCantidad(4)
-    ->setMtoValorUnitario(200)
-    ->setMtoValorVenta(800)
-    ->setMtoBaseIgv(800)
+    ->setValorUnitario(200)
+    ->setValorVenta(800)
+    ->setBaseIgv(800)
     ->setPorcentajeIgv(18)
     ->setIgv(144)
-    ->setTipAfeIgv('10') // Catalogo 07 - Gravado
+    ->setAfectacionIgv('10') // Catalogo 07 - Gravado
     ->setTotalImpuestos(144)
-    ->setMtoPrecioUnitario(236)
+    ->setPrecioUnitario(236)
 ;
 
-$invoice->setDetails([$detail])
-    ->setLegends([
+$invoice->setItems([$detail])
+    ->setLeyendas([
         (new Legend())
-            ->setCode('1000')
-            ->setValue('SON NOVECIENTOS CUARENTA Y CUATRO CON OO/100 SOLES'),
+            ->setCodigo('1000')
+            ->setValor('SON NOVECIENTOS CUARENTA Y CUATRO CON OO/100 SOLES'),
         (new Legend())
-            ->setCode('2006')
-            ->setValue('Operación sujeta a detracción')
+            ->setCodigo('2006')
+            ->setValor('Operación sujeta a detracción')
     ]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($invoice);
-$util->writeXml($invoice, $see->getFactory()->getLastXml());
+$result = $sunat->send($invoice);
+$util->writeXml($invoice, $result->xml);
+$util->writeCdr($invoice, $result->cdrZip);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
     exit();
 }
 
-/**@var $res BillResult*/
-$cdr = $res->getCdrResponse();
-$util->writeCdr($invoice, $res->getCdrZip());
-
-$util->showResponse($invoice, $cdr);
+$util->showResponse($invoice, $result);

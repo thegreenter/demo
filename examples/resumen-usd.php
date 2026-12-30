@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use Greenter\Model\Client\Client;
 use Greenter\Model\Summary\Summary;
 use Greenter\Model\Summary\SummaryDetail;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -12,48 +12,48 @@ $util = Util::getInstance();
 
 $detiail = new SummaryDetail();
 $detiail->setTipoDoc('03')
-    ->setSerieNro('B001-1')
-    ->setEstado('3')
-    ->setClienteTipo('1')
-    ->setClienteNro('00000000')
+    ->setNumero('B001-1')
+    ->setOperacion('3')
+    ->setCliente((new Client())
+        ->setTipoDoc('1')
+        ->setNumDoc('00000000'))
     ->setTotal(129)
-    ->setMtoOperGravadas(20)
-    ->setMtoOperInafectas(24.4)
-    ->setMtoOperExoneradas(50)
-    ->setMtoOperExportacion(10)
-    ->setMtoOtrosCargos(21)
-    ->setMtoIGV(3.6);
+    ->setTotalGravadas(20)
+    ->setTotalInafectas(24.4)
+    ->setTotalExoneradas(50)
+    ->setTotalExportacion(10)
+    ->setOtrosCargos(21)
+    ->setPorcentajeIgv(18)
+    ->setIgv(3.6);
 
 $sum = new Summary();
-$sum->setFecGeneracion(new \DateTime('-3days'))
-    ->setFecResumen(new \DateTime('-1days'))
+$sum->setFechaDocumentos(new \DateTime('-3days'))
+    ->setFechaEmision(new \DateTime('-1days'))
     ->setCorrelativo('211')
     ->setMoneda('USD')
-    ->setCompany($util->shared->getCompany())
-    ->setDetails([$detiail]);
+    ->setEmisor($util->shared->getCompany())
+    ->setItems([$detiail]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($sum);
-$util->writeXml($sum, $see->getFactory()->getLastXml());
+$result = $sunat->send($sum);
+$util->writeXml($sum, $result->xml);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+// SUNAT lo procesa después: devuelve un ticket para consultar el resultado
+if (!$result->isPending()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-/**@var $res \Greenter\Model\Response\SummaryResult*/
-$ticket = $res->getTicket();
-echo 'Ticket :<strong>' . $ticket .'</strong>';
+echo 'Ticket :<strong>' . $result->ticket .'</strong>';
 
-$res = $see->getStatus($ticket);
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
-    return;
+$result = $sunat->status($result->ticket);
+$util->writeCdr($sum, $result->cdrZip);
+
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
+    exit();
 }
 
-$cdr = $res->getCdrResponse();
-$util->writeCdr($sum, $res->getCdrZip());
-
-$util->showResponse($sum, $cdr);
+$util->showResponse($sum, $result);

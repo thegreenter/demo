@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use Greenter\Model\Response\BillResult;
 use Greenter\Model\Sale\Document;
 use Greenter\Model\Sale\Note;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\Model\Sale\Legend;
-use Greenter\Ws\Services\SunatEndpoints;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -15,79 +13,76 @@ $util = Util::getInstance();
 
 $note = new Note();
 $note
-    ->setUblVersion('2.1')
     ->setTipoDoc('07')
     ->setSerie('FF01')
     ->setCorrelativo('123')
     ->setFechaEmision(new DateTime())
-    ->setTipDocAfectado('01') // Tipo Doc: Factura
-    ->setNumDocfectado('F001-111') // Factura: Serie-Correlativo
+    ->setDocAfectado((new Document())
+        ->setTipo('01') // Tipo Doc: Factura
+        ->setNumero('F001-111')) // Factura: Serie-Correlativo
     ->setCodMotivo('07') // Catalogo. 09
-    ->setDesMotivo('DEVOLUCION POR ITEM')
-    ->setTipoMoneda('PEN')
+    ->setMotivo('DEVOLUCION POR ITEM')
+    ->setMoneda('PEN')
     ->setGuias([/* Guias (Opcional) */
         (new Document())
-        ->setTipoDoc('09')
-        ->setNroDoc('0001-213')
+        ->setTipo('09')
+        ->setNumero('0001-213')
     ])
-    ->setCompany($util->shared->getCompany())
-    ->setClient($util->shared->getClient())
-    ->setMtoOperGravadas(200)
-    ->setMtoIGV(36)
+    ->setEmisor($util->shared->getCompany())
+    ->setCliente($util->shared->getClient())
+    ->setTotalGravadas(200)
+    ->setIgv(36)
     ->setTotalImpuestos(36)
-    ->setMtoImpVenta(236)
+    ->setTotal(236)
     ;
 
 $detail1 = new SaleDetail();
 $detail1
-    ->setCodProducto('C023')
+    ->setCodigo('C023')
     ->setUnidad('NIU')
     ->setCantidad(2)
     ->setDescripcion('PROD 1')
-    ->setMtoBaseIgv(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(18.00)
     ->setIgv(18)
-    ->setTipAfeIgv('10')
+    ->setAfectacionIgv('10')
     ->setTotalImpuestos(18)
-    ->setMtoValorVenta(100)
-    ->setMtoValorUnitario(50)
-    ->setMtoPrecioUnitario(56);
+    ->setValorVenta(100)
+    ->setValorUnitario(50)
+    ->setPrecioUnitario(59);
 
 $detail2 = new SaleDetail();
 $detail2
-    ->setCodProducto('C02')
+    ->setCodigo('C02')
     ->setUnidad('NIU')
     ->setCantidad(2)
     ->setDescripcion('PROD 2')
-    ->setMtoBaseIgv(100)
+    ->setBaseIgv(100)
     ->setPorcentajeIgv(18.00)
     ->setIgv(18)
-    ->setTipAfeIgv('10')
+    ->setAfectacionIgv('10')
     ->setTotalImpuestos(18)
-    ->setMtoValorVenta(100)
-    ->setMtoValorUnitario(50)
-    ->setMtoPrecioUnitario(56);
+    ->setValorVenta(100)
+    ->setValorUnitario(50)
+    ->setPrecioUnitario(59);
 
 $legend = new Legend();
-$legend->setCode('1000')
-    ->setValue('SON DOSCIENTOS TREINTA Y SEIS CON 00/100 SOLES');
+$legend->setCodigo('1000')
+    ->setValor('SON DOSCIENTOS TREINTA Y SEIS CON 00/100 SOLES');
 
-$note->setDetails([$detail1, $detail2])
-    ->setLegends([$legend]);
+$note->setItems([$detail1, $detail2])
+    ->setLeyendas([$legend]);
 
 // Envio a SUNAT.
-$see = $util->getSee(SunatEndpoints::FE_BETA);
+$sunat = $util->getSunat();
 
-$res = $see->send($note);
-$util->writeXml($note, $see->getFactory()->getLastXml());
+$result = $sunat->send($note);
+$util->writeXml($note, $result->xml);
+$util->writeCdr($note, $result->cdrZip);
 
-if (!$res->isSuccess()) {
-    echo $util->getErrorResponse($res->getError());
+if (!$result->isAccepted()) {
+    echo $util->getErrorResponse($result);
     exit();
 }
 
-/**@var $res BillResult*/
-$cdr = $res->getCdrResponse();
-$util->writeCdr($note, $res->getCdrZip());
-
-$util->showResponse($note, $cdr);
+$util->showResponse($note, $result);

@@ -1,32 +1,37 @@
 <?php
-/**@var $cdr CdrResponse*/
+/**
+ * @var Result $result
+ * @var string $filename
+ */
 
-use Greenter\Model\Response\CdrResponse;
+use Greenter\Cpe\Result;
+
+$cdr = $result->cdr;
 
 ?>
-<div class="bs-callout <?php echo $cdr->isAccepted() ? 'bs-callout-success' : 'bs-callout-danger' ?>">
+<div class="bs-callout <?php echo $result->isAccepted() ? 'bs-callout-success' : 'bs-callout-danger' ?>">
     <h4>Respuesta</h4><br>
     <table class="table">
         <tbody>
             <tr>
                 <td>ID</td>
-                <td><?=$cdr->getId()?></td>
+                <td><?=$cdr?->getId()?></td>
             </tr>
             <tr>
                 <td>Código:</td>
-                <td><?=$cdr->getCode()?></td>
+                <td><?=$cdr?->getCode()?></td>
             </tr>
             <tr>
                 <td>Descripción:</td>
-                <td><?=$cdr->getDescription()?></td>
+                <td><?=$cdr?->getDescription()?></td>
             </tr>
         </tbody>
     </table>
     <br>
-    <?php if (count($cdr->getNotes()) > 0) :?>
+    <?php if (count($result->observations) > 0) :?>
         <b>Notas</b><br>
         <ul class="list-group">
-            <?php foreach ($cdr->getNotes() as $note): ?>
+            <?php foreach ($result->observations as $note): ?>
                 <li class="list-group-item"><?=$note?></li>
             <?php endforeach; ?>
         </ul><br>
