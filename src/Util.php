@@ -244,7 +244,7 @@ HTML;
      */
     private static function getParametersPdf(): array
     {
-        $logo = file_get_contents(__DIR__.'/../resources/logo.png');
+        $logo = file_get_contents(__DIR__.'/../resources/logo.jpg');
 
         return [
             'system' => [
