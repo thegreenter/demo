@@ -34,7 +34,7 @@
         "lint:ci": "phpstan analyse --error-format=github"
     },
     "prefer-stable": true,
-    "minimum-stability": "beta",
+    "minimum-stability": "dev",
     "config": {
         "platform": {
             "php": "8.1.0"
